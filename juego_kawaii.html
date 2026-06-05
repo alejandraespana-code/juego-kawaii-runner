@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Juego Kawaii</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: #1a1a2e; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; font-family: Arial, sans-serif; }
+  canvas { display: block; border: 3px solid #ff69b4; border-radius: 8px; }
+  #menu-overlay {
+    position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(0,0,0,0.55);
+  }
+  #menu-box {
+    background: #ffb6c1; border-radius: 16px; padding: 28px 36px;
+    text-align: center; box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+    min-width: 360px; max-width: 480px;
+  }
+  #menu-box h2 { color: #800040; margin-bottom: 10px; font-size: 24px; }
+  #menu-box p { color: #333; margin-bottom: 8px; font-size: 14px; }
+  #menu-box input {
+    width: 100%; padding: 10px; border-radius: 8px; border: 2px solid #ff69b4;
+    font-size: 16px; margin: 8px 0 14px 0; text-align: center;
+  }
+  .btn {
+    display: block; width: 100%; padding: 11px; margin: 7px 0;
+    border: none; border-radius: 10px; font-size: 15px; cursor: pointer;
+    font-weight: bold; transition: transform 0.1s;
+  }
+  .btn:hover { transform: scale(1.03); }
+  .btn-pink { background: #ff69b4; color: white; }
+  .btn-blue { background: #3264c8; color: white; }
+  .btn-green { background: #28a060; color: white; font-size: 17px; padding: 14px; }
+  #controls { color: #555; margin-top: 10px; font-size: 13px; line-height: 1.8;
+    background: rgba(255,255,255,0.45); border-radius: 8px; padding: 8px 12px; }
+  #pantalla-intro { display: block; }
+  #pantalla-jugar { display: none; }
+  .historia-box {
+    background: rgba(255,255,255,0.5); border-radius: 10px; padding: 10px 14px;
+    margin: 10px 0 14px 0; text-align: left; font-size: 13px; color: #440020; line-height: 1.7;
+  }
+  .historia-box b { color: #800040; }
+  .features { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; margin: 8px 0; }
+  .feat-tag {
+    background: #ff69b4; color: white; border-radius: 20px;
+    padding: 3px 10px; font-size: 12px; font-weight: bold;
+  }
+</style>
+</head>
+<body>
+<div style="position:relative">
+  <canvas id="canvas" width="900" height="500"></canvas>
+  <div id="menu-overlay">
+    <div id="menu-box">
+
+      <!-- PANTALLA 1: INTRODUCCIÓN -->
+      <div id="pantalla-intro">
+        <h2>🌸 Juego Kawaii Runner 🌸</h2>
+        <div class="historia-box">
+          <b>¿De qué trata?</b><br>
+          ¡Eres un personaje kawaii que corre sin parar por un mundo lleno de peligros adorables!
+          Salta sobre obstáculos, esquiva enemigos (gatitos y perritos traviesos),
+          cruza ríos peligrosos y recoge monedas doradas. ¡El mundo va cada vez más rápido!
+          ¿Cuánto aguantas? 🏃‍♀️💨
+        </div>
+        <div class="features">
+          <span class="feat-tag">🐱 Enemigos kawaii</span>
+          <span class="feat-tag">🌊 Ríos y trampas</span>
+          <span class="feat-tag">🟩 Plataformas</span>
+          <span class="feat-tag">🪙 Monedas</span>
+          <span class="feat-tag">❤️ 3 vidas</span>
+          <span class="feat-tag">⚡ Velocidad creciente</span>
+        </div>
+        <div class="historia-box" style="margin-top:6px">
+          <b>Controles:</b><br>
+          ⬆️ / ESPACIO &nbsp;→ Saltar<br>
+          ⬇️ / SHIFT &nbsp;&nbsp;&nbsp;&nbsp;→ Salto fuerte<br>
+          X &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;→ Turbo (salto máximo)
+        </div>
+        <button class="btn btn-green" onclick="mostrarPantallaJugar()">▶ ¡JUGAR AHORA!</button>
+      </div>
+
+      <!-- PANTALLA 2: SELECCIÓN -->
+      <div id="pantalla-jugar">
+        <h2>🌸 Elige tu personaje 🌸</h2>
+        <p>Escribe tu nombre:</p>
+        <input type="text" id="nombre-input" maxlength="12" placeholder="Tu nombre..." />
+        <p style="margin-bottom:8px">Elige tu personaje:</p>
+        <button class="btn btn-pink" onclick="iniciarJuego('mujer')">🎀 Chica Kawaii</button>
+        <button class="btn btn-blue" onclick="iniciarJuego('hombre')">💙 Chico Kawaii</button>
+        <button class="btn" style="background:#ddd;color:#555;font-size:13px;padding:8px" onclick="mostrarIntro()">← Volver</button>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+const W = 900, H = 500;
+const SUELO_Y = 420;
+const FPS = 60;
+
+// COLORES
+const ROSA_PASTEL = '#ffb6c1';
+const CIELO = '#ffc8d2';
+const NEGRO = '#000000';
+const GRIS = '#b4b4b4';
+const MARRON = '#966432';
+const PIEL = '#ffe0bd';
+const CAFE = '#784800';
+const NEGRO_PELO = '#141414';
+const MORADO = '#9650c8';
+const VERDE_PASTO = '#50c878';
+const BLANCO = '#ffffff';
+const ROSA_FUERTE = '#ff69b4';
+const AZUL_AGUA = '#64b4ff';
+const AMARILLO = '#ffd700';
+const ROJO = '#ff5050';
+const PIEL_CHICO = '#c8a078';
+
+let jugando = false;
+let nombreJugador = 'JUGADOR';
+let personajeTipo = 'mujer';
+let VELOCIDAD_GLOBAL = 3.5;
+const VELOCIDAD_BASE = 3.5;
+
+let particulas = [];
+let nuvols = [];
+let enemigos = [];
+let obstaculos = [];
+let aguas = [];
+let plataformas = [];
+let escaleras = [];
+let monedasLista = [];
+let personaje = null;
+let puntuacion = 0;
+let distancia = 0;
+let monedasCount = 0;
+let velocidadSubidas = 0;
+let perdiste = false;
+let gameOverStep = 0;
+let gameOverOpcion = 0;
+
+// ---- UTILIDADES ----
+function rnd(a, b) { return Math.random() * (b - a) + a; }
+function rndInt(a, b) { return Math.floor(rnd(a, b + 1)); }
+function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+function ellipse(cx, cy, rx, ry, color) {
+  ctx.beginPath();
+  ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+  ctx.fillStyle = color;
+  ctx.fill();
+}
+function circle(cx, cy, r, color) {
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.fillStyle = color;
+  ctx.fill();
+}
+function rect(x, y, w, h, color, radius = 0) {
+  ctx.beginPath();
+  if (radius > 0) {
+    ctx.roundRect(x, y, w, h, radius);
+  } else {
+    ctx.rect(x, y, w, h);
+  }
+  ctx.fillStyle = color;
+  ctx.fill();
+}
+function arcStroke(x, y, w, h, color, lw = 2) {
+  ctx.beginPath();
+  ctx.ellipse(x + w/2, y + h/2, w/2, h/2, 0, Math.PI, 0);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = lw;
+  ctx.stroke();
+}
+function line(x1, y1, x2, y2, color, lw = 2) {
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x2, y2);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = lw;
+  ctx.stroke();
+}
+function polygon(pts, color) {
+  ctx.beginPath();
+  ctx.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+  ctx.closePath();
+  ctx.fillStyle = color;
+  ctx.fill();
+}
+function corazon(x, y, color) {
+  circle(x + 6, y + 5, 6, color);
+  circle(x + 14, y + 5, 6, color);
+  polygon([[x, y+8],[x+10, y+20],[x+20, y+8]], color);
+}
+
+// ---- NUBE ----
+class Nube {
+  constructor(x) {
+    this.x = x !== undefined ? x : rndInt(0, W);
+    this.y = rndInt(30, 140);
+    this.vel = rnd(0.3, 0.7);
+    this.s = rnd(0.8, 1.4);
+  }
+  mover() {
+    this.x -= this.vel;
+    if (this.x < -160) { this.x = W + rndInt(50, 200); this.y = rndInt(30, 140); this.s = rnd(0.8,1.4); }
+  }
+  dibujar() {
+    const s = this.s, x = this.x, y = this.y;
+    ellipse(x + 50*s, y + 25*s, 50*s, 25*s, BLANCO);
+    ellipse(x + 30*s, y + 5*s, 30*s, 25*s, BLANCO);
+    ellipse(x + 75*s, y + 20*s, 27*s, 20*s, BLANCO);
+  }
+}
+
+// ---- PARTICULA ----
+class Particula {
+  constructor(x, y, color) {
+    this.x = x; this.y = y; this.color = color;
+    this.r = rndInt(3, 6);
+    this.vx = rnd(-2, 2);
+    this.vy = rnd(-3, -0.5);
+    this.vida = rndInt(15, 30);
+  }
+  mover() { this.x += this.vx; this.y += this.vy; this.vy += 0.15; this.vida--; }
+  dibujar() { if (this.vida > 0) circle(this.x, this.y, this.r, this.color); }
+}
+
+// ---- PERSONAJE BASE ----
+class PersonajeBase {
+  constructor() {
+    this.x = 150; this.y = 300;
+    this.ancho = 40; this.alto = 70;
+    this.vy = 0;
+    this.enSuelo = false;
+    this.vidas = 3;
+    this.parpadeo = 0;
+    this.invulnerable = 0;
+  }
+  mover() {
+    this.vy += 1.2;
+    this.y += this.vy;
+    if (this.y + this.alto >= SUELO_Y) {
+      this.y = SUELO_Y - this.alto;
+      this.vy = 0; this.enSuelo = true;
+    } else { this.enSuelo = false; }
+    if (this.invulnerable > 0) this.invulnerable--;
+  }
+  saltar() {
+    if (this.enSuelo) { this.vy = -20; for (let i=0;i<6;i++) particulas.push(new Particula(this.x+20, this.y+this.alto, ROSA_FUERTE)); }
+  }
+  impulso() {
+    if (this.enSuelo) { this.vy = -28; for (let i=0;i<8;i++) particulas.push(new Particula(this.x+20, this.y+this.alto, MORADO)); }
+  }
+  turbo() {
+    if (this.enSuelo) { this.vy = -38; for (let i=0;i<12;i++) particulas.push(new Particula(this.x+20, this.y+this.alto, AZUL_AGUA)); }
+  }
+  reset() {
+    this.x = 150; this.y = 300; this.vy = 0; this.enSuelo = false; this.invulnerable = 90;
+  }
+  sombra() {
+    ellipse(this.x + 25, SUELO_Y + 5, 25, 5, 'rgba(100,80,90,0.4)');
+  }
+}
+
+class Chica extends PersonajeBase {
+  dibujar() {
+    this.parpadeo++;
+    if (this.invulnerable > 0 && Math.floor(this.invulnerable / 5) % 2 === 0) return;
+    this.sombra();
+    const x = this.x, y = this.y;
+    rect(x+5, y+20, 30, 40, MORADO, 10);
+    circle(x+20, y+10, 22, PIEL);
+    ellipse(x+22, y-6, 27, 15, CAFE);
+    circle(x-3, y+5, 14, CAFE);
+    circle(x+43, y+5, 14, CAFE);
+    ellipse(x-2, y+27, 6, 12, CAFE);
+    ellipse(x+43, y+27, 6, 12, CAFE);
+    if (this.parpadeo % 100 < 6) {
+      line(x+12, y+10, x+18, y+10, NEGRO, 3);
+      line(x+22, y+10, x+28, y+10, NEGRO, 3);
+    } else {
+      circle(x+14, y+10, 5, '#502878');
+      circle(x+26, y+10, 5, '#502878');
+      circle(x+16, y+8, 2, BLANCO);
+      circle(x+28, y+8, 2, BLANCO);
+    }
+    arcStroke(x+13, y+14, 14, 8, ROSA_FUERTE, 2);
+    circle(x+9, y+15, 5, '#ff96aa');
+    circle(x+31, y+15, 5, '#ff96aa');
+    rect(x+8, y+55, 10, 15, PIEL);
+    rect(x+22, y+55, 10, 15, PIEL);
+  }
+}
+
+class Chico extends PersonajeBase {
+  dibujar() {
+    this.parpadeo++;
+    if (this.invulnerable > 0 && Math.floor(this.invulnerable / 5) % 2 === 0) return;
+    this.sombra();
+    const x = this.x, y = this.y;
+    rect(x+5, y+20, 30, 40, '#3264c8', 8);
+    circle(x+20, y+10, 22, PIEL_CHICO);
+    ellipse(x+21, y-4, 21, 11, NEGRO_PELO);
+    ellipse(x+5, y+5, 7, 8, NEGRO_PELO);
+    ellipse(x+36, y+5, 7, 8, NEGRO_PELO);
+    if (this.parpadeo % 100 < 6) {
+      line(x+12, y+10, x+18, y+10, NEGRO, 3);
+      line(x+22, y+10, x+28, y+10, NEGRO, 3);
+    } else {
+      circle(x+14, y+10, 5, '#285028');
+      circle(x+26, y+10, 5, '#285028');
+      circle(x+16, y+8, 2, BLANCO);
+      circle(x+28, y+8, 2, BLANCO);
+    }
+    arcStroke(x+13, y+14, 14, 8, MARRON, 2);
+    circle(x+9, y+15, 4, '#dca082');
+    circle(x+31, y+15, 4, '#dca082');
+    rect(x+8, y+55, 10, 15, PIEL_CHICO);
+    rect(x+22, y+55, 10, 15, PIEL_CHICO);
+  }
+}
+
+// ---- ENEMIGO ----
+class Enemigo {
+  constructor(x) {
+    this.x = x; this.y = SUELO_Y - 45;
+    this.tipo = Math.random() < 0.5 ? 'gato' : 'perro';
+    this.ve = rnd(0.1, 0.5);
+    this.anim = 0;
+  }
+  mover() { this.x -= VELOCIDAD_GLOBAL + this.ve; this.anim++; }
+  dibujar() {
+    const color = this.tipo === 'gato' ? '#a0a0aa' : '#a06e3c';
+    const osc = this.tipo === 'gato' ? '#787882' : '#785028';
+    const x = this.x, y = this.y;
+    ellipse(x+23, y+25, 23, 15, color);
+    circle(x+23, y+10, 18, color);
+    if (this.tipo === 'gato') {
+      polygon([[x+10,y+2],[x+5,y-12],[x+18,y+2]], color);
+      polygon([[x+28,y+2],[x+40,y-12],[x+35,y+2]], color);
+      polygon([[x+11,y+2],[x+8,y-8],[x+17,y+2]], ROSA_FUERTE);
+      polygon([[x+29,y+2],[x+37,y-8],[x+34,y+2]], ROSA_FUERTE);
+      ctx.beginPath(); ctx.arc(x+48, y+15, 10, 0, Math.PI); ctx.strokeStyle = color; ctx.lineWidth = 4; ctx.stroke();
+    } else {
+      ellipse(x+11, y+9, 6, 9, osc);
+      ellipse(x+35, y+9, 6, 9, osc);
+      line(x+42, y+20, x+55, y+5, color, 4);
+    }
+    circle(x+17, y+8, 4, NEGRO); circle(x+29, y+8, 4, NEGRO);
+    circle(x+19, y+6, 1, BLANCO); circle(x+31, y+6, 1, BLANCO);
+    circle(x+23, y+13, 3, ROSA_FUERTE);
+    arcStroke(x+16, y+14, 14, 8, NEGRO, 2);
+    circle(x+12, y+14, 4, '#ffb4be'); circle(x+34, y+14, 4, '#ffb4be');
+    const off = Math.round(Math.sin(this.anim * 0.3) * 3);
+    rect(x+8, y+36+off, 8, 10, osc, 3);
+    rect(x+20, y+36-off, 8, 10, osc, 3);
+    rect(x+30, y+36+off, 8, 10, osc, 3);
+  }
+}
+
+// ---- OBSTACULO ----
+class Obstaculo {
+  constructor(x) {
+    this.x = x;
+    this.baseY = SUELO_Y - pick([25, 40, 55]);
+    this.y = this.baseY;
+    this.ancho = 30;
+    this.vertical = Math.random() < 0.5;
+    this.rango = 8;
+    this.off = rndInt(0, 200);
+    this.rompible = Math.random() < 0.5;
+    this.roto = false;
+    this.ve = rnd(0.1, 0.4);
+    this.color = pick([ROSA_FUERTE, '#ff8c00', '#c850b4']);
+  }
+  mover() {
+    this.x -= VELOCIDAD_GLOBAL + this.ve;
+    if (this.vertical && !this.roto) {
+      const t = (Date.now() + this.off * 10) * 0.002;
+      this.y = this.baseY + Math.round(this.rango * Math.sin(t));
+    }
+  }
+  dibujar() {
+    if (!this.roto) {
+      const x = this.x, y = this.y, h = SUELO_Y - y;
+      rect(x, y, this.ancho, h, this.color, 6);
+      circle(x+8, y+10, 3, NEGRO); circle(x+22, y+10, 3, NEGRO);
+      arcStroke(x+8, y+14, 14, 8, NEGRO, 2);
+    }
+  }
+}
+
+// ---- AGUA ----
+class Agua {
+  constructor(x, ancho) {
+    this.x = x; this.ancho = ancho;
+    this.y = SUELO_Y - 5; this.alto = H - this.y;
+    this.ve = rnd(0.1, 0.3); this.anim = 0;
+  }
+  mover() { this.x -= VELOCIDAD_GLOBAL + this.ve; this.anim++; }
+  dibujar() {
+    rect(this.x, this.y, this.ancho, this.alto, AZUL_AGUA);
+    for (let i = 0; i < this.ancho; i += 20) {
+      const off = Math.round(Math.sin((this.anim * 0.1) + i * 0.3) * 3);
+      circle(this.x + i + 10, this.y + 3 + off, 5, BLANCO);
+    }
+  }
+}
+
+// ---- PLATAFORMA ----
+class Plataforma {
+  constructor(x, y, ancho) {
+    this.x = x; this.y = y; this.baseY = y; this.ancho = ancho; this.alto = 18;
+    this.ve = rnd(0.1, 0.3);
+    this.vertical = Math.random() < 0.5;
+    this.rango = rndInt(15, 35);
+    this.off = rndInt(0, 200);
+    this.color = pick(['#64c864','#96dc50','#50b482']);
+  }
+  mover() {
+    this.x -= VELOCIDAD_GLOBAL + this.ve;
+    if (this.vertical) {
+      const t = (Date.now() + this.off * 10) * 0.002;
+      this.y = this.baseY + Math.round(this.rango * Math.sin(t));
+    }
+  }
+  dibujar() {
+    rect(this.x, this.y, this.ancho, this.alto, this.color, 8);
+    rect(this.x+5, this.y+3, this.ancho-10, 4, BLANCO, 3);
+    for (let i = 10; i < this.ancho - 10; i += 20) {
+      circle(this.x+i, this.y-4, 5, ROSA_FUERTE);
+      circle(this.x+i, this.y-4, 2, AMARILLO);
+    }
+  }
+}
+
+// ---- ESCALERA ----
+class Escalera {
+  constructor(x, y, niveles) {
+    this.bloques = [];
+    for (let i = 0; i < niveles; i++)
+      this.bloques.push({ x: x + i*18, y: y - i*18, w: 18, h: 18 });
+    this.ve = rnd(0.1, 0.3);
+  }
+  mover() { for (const b of this.bloques) b.x -= Math.round(VELOCIDAD_GLOBAL + this.ve); }
+  dibujar() {
+    for (const b of this.bloques) {
+      rect(b.x, b.y, b.w, b.h, '#b45050', 4);
+      rect(b.x+2, b.y+2, b.w-4, 5, '#dc7878', 2);
+    }
+  }
+}
+
+// ---- MONEDA ----
+class Moneda {
+  constructor(x, y) {
+    this.x = x; this.y = y !== undefined ? y : rndInt(220, SUELO_Y - 40);
+    this.r = 11; this.ve = rnd(0.1,0.3); this.anim = rndInt(0, 60);
+  }
+  mover() { this.x -= VELOCIDAD_GLOBAL + this.ve; this.anim++; }
+  dibujar() {
+    const off = Math.round(Math.sin(this.anim * 0.1) * 3);
+    circle(this.x, this.y + off, this.r, AMARILLO);
+    circle(this.x-2, this.y + off-2, this.r-4, '#fff064');
+    ctx.beginPath(); ctx.arc(this.x, this.y+off, this.r, 0, Math.PI*2);
+    ctx.strokeStyle = '#c8a000'; ctx.lineWidth = 2; ctx.stroke();
+  }
+}
+
+// ---- SPAWNS ----
+function spawnEnemigo() { return new Enemigo(W + rndInt(800, 1400)); }
+function spawnObstaculo() { return new Obstaculo(W + rndInt(600, 1200)); }
+function spawnAgua() { return new Agua(W + rndInt(1500, 2500), rndInt(120, 250)); }
+function spawnEscalera() { return new Escalera(W + rndInt(1000,1800), SUELO_Y-20, rndInt(3,6)); }
+function spawnPlataforma() { return new Plataforma(W + rndInt(800,1500), rndInt(230,340), rndInt(90,180)); }
+function spawnMoneda() { return new Moneda(W + rndInt(300, 600)); }
+
+function reiniciar() {
+  VELOCIDAD_GLOBAL = VELOCIDAD_BASE;
+  personaje = personajeTipo === 'mujer' ? new Chica() : new Chico();
+  enemigos = []; let pos = W + 600;
+  for (let i=0;i<4;i++) { enemigos.push(new Enemigo(pos)); pos += rndInt(400,700); }
+  obstaculos = []; pos = W + 500;
+  for (let i=0;i<6;i++) { obstaculos.push(new Obstaculo(pos)); pos += rndInt(300,600); }
+  aguas = []; pos = W + 1500;
+  for (let i=0;i<2;i++) { aguas.push(new Agua(pos, rndInt(120,220))); pos += rndInt(800,1400); }
+  plataformas = []; pos = W + 700;
+  for (let i=0;i<5;i++) { plataformas.push(new Plataforma(pos, rndInt(230,340), rndInt(90,180))); pos += rndInt(400,800); }
+  escaleras = []; pos = W + 1000;
+  for (let i=0;i<4;i++) { escaleras.push(new Escalera(pos, SUELO_Y-20, rndInt(3,6))); pos += rndInt(500,900); }
+  monedasLista = []; pos = W + 200;
+  for (let i=0;i<10;i++) {
+    monedasLista.push(new Moneda(pos)); monedasLista.push(new Moneda(pos+25)); monedasLista.push(new Moneda(pos+50));
+    pos += rndInt(250, 450);
+  }
+  nuvols = [];
+  for (let i=0;i<6;i++) nuvols.push(new Nube(rndInt(0, W)));
+  particulas = [];
+  puntuacion = 0; distancia = 0; monedasCount = 0; velocidadSubidas = 0;
+  perdiste = false; gameOverStep = 0; gameOverOpcion = 0;
+}
+
+// ---- TECLADO ----
+const keys = {};
+document.addEventListener('keydown', e => {
+  if (!jugando) return;
+  keys[e.code] = true;
+  if (perdiste) {
+    handleGameOver(e.code);
+    return;
+  }
+  if (e.code === 'Space' || e.code === 'ArrowUp') { e.preventDefault(); personaje.saltar(); }
+  if (e.code === 'ShiftLeft' || e.code === 'ArrowDown') { e.preventDefault(); personaje.impulso(); }
+  if (e.code === 'KeyX') personaje.turbo();
+});
+document.addEventListener('keyup', e => { keys[e.code] = false; });
+
+function handleGameOver(code) {
+  if (gameOverStep === 0) {
+    if (code === 'ArrowUp') gameOverOpcion = (gameOverOpcion - 1 + 2) % 2;
+    if (code === 'ArrowDown') gameOverOpcion = (gameOverOpcion + 1) % 2;
+    if (code === 'Enter') {
+      gameOverStep = 1; gameOverOpcion = 0;
+    }
+  } else if (gameOverStep === 1) {
+    if (code === 'ArrowUp') gameOverOpcion = (gameOverOpcion - 1 + 2) % 2;
+    if (code === 'ArrowDown') gameOverOpcion = (gameOverOpcion + 1) % 2;
+    if (code === 'Enter') {
+      if (gameOverOpcion === 0) { reiniciar(); }
+      else {
+        jugando = false;
+        mostrarIntro();
+        document.getElementById('menu-overlay').style.display = 'flex';
+      }
+    }
+  }
+}
+
+// ---- COLISION RECT ----
+function colRect(ax, ay, aw, ah, bx, by, bw, bh) {
+  return ax < bx+bw && ax+aw > bx && ay < by+bh && ay+ah > by;
+}
+
+// ---- LOOP ----
+let ultimo = 0;
+function loop(ts) {
+  if (!jugando) return;
+  requestAnimationFrame(loop);
+  const dt = Math.min(ts - ultimo, 50);
+  ultimo = ts;
+
+  ctx.clearRect(0, 0, W, H);
+
+  if (!perdiste) {
+    personaje.mover();
+
+    // Plataformas
+    for (const p of plataformas) {
+      if (personaje.x + personaje.ancho > p.x && personaje.x < p.x + p.ancho &&
+          personaje.y + personaje.alto >= p.y && personaje.y + personaje.alto <= p.y + p.alto + 12 && personaje.vy >= 0) {
+        personaje.y = p.y - personaje.alto; personaje.vy = 0; personaje.enSuelo = true;
+      }
+    }
+    // Escaleras
+    for (const esc of escaleras) {
+      for (const b of esc.bloques) {
+        if (personaje.x + personaje.ancho > b.x && personaje.x < b.x + b.w &&
+            personaje.y + personaje.alto >= b.y && personaje.y + personaje.alto <= b.y + b.h + 12 && personaje.vy >= 0) {
+          personaje.y = b.y - personaje.alto; personaje.vy = 0; personaje.enSuelo = true;
+        }
+      }
+    }
+
+    for (const n of nuvols) n.mover();
+    for (const e of enemigos) e.mover();
+    for (const o of obstaculos) o.mover();
+    for (const a of aguas) a.mover();
+    for (const p of plataformas) p.mover();
+    for (const esc of escaleras) esc.mover();
+    for (const m of monedasLista) m.mover();
+    particulas = particulas.filter(p => { p.mover(); return p.vida > 0; });
+
+    distancia += VELOCIDAD_GLOBAL / 5;
+    if (Math.floor(distancia / 50) > velocidadSubidas) { velocidadSubidas++; VELOCIDAD_GLOBAL += 0.02; puntuacion++; }
+
+    // Respawns
+    for (let i = enemigos.length-1; i>=0; i--) if (enemigos[i].x < -120) { enemigos.splice(i,1); enemigos.push(spawnEnemigo()); }
+    for (let i = obstaculos.length-1; i>=0; i--) if (obstaculos[i].x < -120) { obstaculos.splice(i,1); obstaculos.push(spawnObstaculo()); }
+    for (let i = aguas.length-1; i>=0; i--) if (aguas[i].x < -300) { aguas.splice(i,1); aguas.push(spawnAgua()); }
+    for (let i = plataformas.length-1; i>=0; i--) if (plataformas[i].x < -200) { plataformas.splice(i,1); plataformas.push(spawnPlataforma()); }
+    for (let i = escaleras.length-1; i>=0; i--) if (escaleras[i].bloques[0].x < -200) { escaleras.splice(i,1); escaleras.push(spawnEscalera()); }
+    for (let i = monedasLista.length-1; i>=0; i--) if (monedasLista[i].x < -50) { monedasLista.splice(i,1); monedasLista.push(spawnMoneda()); }
+
+    // Daño
+    if (personaje.invulnerable === 0) {
+      for (const e of enemigos) {
+        if (colRect(personaje.x+8, personaje.y+10, personaje.ancho-16, personaje.alto-10, e.x, e.y+5, 40, 40)) {
+          personaje.vidas--; personaje.reset();
+          for (let k=0;k<10;k++) particulas.push(new Particula(personaje.x+20, personaje.y, ROJO));
+          if (personaje.vidas <= 0) perdiste = true;
+        }
+      }
+      for (const o of obstaculos) {
+        if (!o.roto && colRect(personaje.x+8, personaje.y, personaje.ancho-16, personaje.alto, o.x, o.y+5, o.ancho, SUELO_Y-o.y)) {
+          if (o.rompible) {
+            o.roto = true; for (let k=0;k<8;k++) particulas.push(new Particula(o.x+15, o.y, o.color));
+          } else {
+            personaje.vidas--; personaje.reset();
+            for (let k=0;k<10;k++) particulas.push(new Particula(personaje.x+20, personaje.y, ROJO));
+            if (personaje.vidas <= 0) perdiste = true;
+          }
+        }
+      }
+      for (const a of aguas) {
+        if (colRect(personaje.x+8, personaje.y, personaje.ancho-16, personaje.alto, a.x, a.y+5, a.ancho, 20)) {
+          personaje.vidas--; personaje.reset();
+          for (let k=0;k<10;k++) particulas.push(new Particula(personaje.x+20, personaje.y, AZUL_AGUA));
+          if (personaje.vidas <= 0) perdiste = true;
+        }
+      }
+    }
+
+    // Monedas
+    for (let i = monedasLista.length-1; i>=0; i--) {
+      const m = monedasLista[i];
+      if (colRect(personaje.x, personaje.y, personaje.ancho, personaje.alto, m.x-m.r, m.y-m.r, m.r*2, m.r*2)) {
+        monedasCount++;
+        for (let k=0;k<5;k++) particulas.push(new Particula(m.x, m.y, AMARILLO));
+        monedasLista.splice(i, 1);
+      }
+    }
+  }
+
+  // ---- DIBUJAR ----
+  // Fondo
+  ctx.fillStyle = CIELO; ctx.fillRect(0, 0, W, H);
+  for (const n of nuvols) n.dibujar();
+  ctx.fillStyle = VERDE_PASTO; ctx.fillRect(0, SUELO_Y, W, H - SUELO_Y);
+  ctx.fillStyle = '#3ca050'; ctx.fillRect(0, SUELO_Y, W, 6);
+
+  for (const a of aguas) a.dibujar();
+  for (const p of plataformas) p.dibujar();
+  for (const esc of escaleras) esc.dibujar();
+  for (const o of obstaculos) o.dibujar();
+  for (const e of enemigos) e.dibujar();
+  for (const m of monedasLista) m.dibujar();
+  for (const p of particulas) p.dibujar();
+  personaje.dibujar();
+
+  // HUD
+  ctx.fillStyle = 'rgba(0,0,0,0.75)'; ctx.fillRect(0, 0, W, 38);
+  ctx.fillStyle = BLANCO; ctx.font = 'bold 17px Arial';
+  ctx.fillText(`${nombreJugador.toUpperCase()}   Pts: ${puntuacion}   Dist: ${Math.floor(distancia)}   Monedas: ${monedasCount}   Vel: ${VELOCIDAD_GLOBAL.toFixed(2)}`, 10, 25);
+  for (let i = 0; i < personaje.vidas; i++) corazon(W - 85 + i*30, 8, ROSA_FUERTE);
+
+  // GAME OVER
+  if (perdiste) {
+    ctx.fillStyle = ROSA_PASTEL; ctx.fillRect(0, 0, W, H);
+    ctx.textAlign = 'center';
+    if (gameOverStep === 0) {
+      ctx.fillStyle = '#960032'; ctx.font = 'bold 36px Arial'; ctx.fillText('HAS PERDIDO', W/2, 90);
+      ctx.fillStyle = NEGRO; ctx.font = '26px Arial';
+      ctx.fillText(`Distancia: ${Math.floor(distancia)}`, W/2, 150);
+      ctx.fillText(`Monedas: ${monedasCount}`, W/2, 185);
+      ctx.fillText(`Puntuacion: ${puntuacion}`, W/2, 220);
+      const ops = ['Guardar y continuar', 'No guardar'];
+      ops.forEach((op, i) => {
+        ctx.fillStyle = i === gameOverOpcion ? ROSA_FUERTE : NEGRO;
+        ctx.font = `bold 24px Arial`;
+        ctx.fillText((i === gameOverOpcion ? '▶ ' : '  ') + op, W/2, 300 + i*50);
+      });
+      ctx.fillStyle = GRIS; ctx.font = '16px Arial'; ctx.fillText('↑↓ para elegir, ENTER para confirmar', W/2, 440);
+    } else {
+      ctx.fillStyle = NEGRO; ctx.font = '28px Arial'; ctx.fillText('¿Que deseas hacer?', W/2, 180);
+      const ops2 = ['Continuar jugando', 'Volver al menu'];
+      ops2.forEach((op, i) => {
+        ctx.fillStyle = i === gameOverOpcion ? ROSA_FUERTE : NEGRO;
+        ctx.font = `bold 24px Arial`;
+        ctx.fillText((i === gameOverOpcion ? '▶ ' : '  ') + op, W/2, 280 + i*55);
+      });
+      ctx.fillStyle = GRIS; ctx.font = '16px Arial'; ctx.fillText('↑↓ para elegir, ENTER para confirmar', W/2, 440);
+    }
+    ctx.textAlign = 'left';
+  }
+}
+
+function mostrarPantallaJugar() {
+  document.getElementById('pantalla-intro').style.display = 'none';
+  document.getElementById('pantalla-jugar').style.display = 'block';
+}
+function mostrarIntro() {
+  document.getElementById('pantalla-jugar').style.display = 'none';
+  document.getElementById('pantalla-intro').style.display = 'block';
+}
+
+function iniciarJuego(tipo) {
+  const input = document.getElementById('nombre-input').value.trim();
+  nombreJugador = input || 'JUGADOR';
+  personajeTipo = tipo;
+  document.getElementById('menu-overlay').style.display = 'none';
+  reiniciar();
+  jugando = true;
+  ultimo = performance.now();
+  requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
